@@ -17,14 +17,7 @@ interface Props {
   onSave: (draft: ProductDraft) => void;
 }
 
-const empty: ProductDraft = {
-  title: "",
-  description: "",
-  imageURL: "",
-  price: "",
-  colors: [],
-  categoryId: categories[0].id,
-};
+const empty: ProductDraft = { title: "", description: "", imageURL: "", price: "", colors: [], categoryId: categories[0].id };
 
 const toDraft = (p: Product): ProductDraft => ({
   title: p.title,
@@ -45,10 +38,7 @@ const ProductEditor = ({ open, product, onClose, onSave }: Props) => {
     setErrors({});
   }, [open, product]);
 
-  const set = <K extends keyof ProductDraft>(
-    key: K,
-    value: ProductDraft[K],
-  ) => {
+  const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
     if (key in errors) setErrors((e) => ({ ...e, [key]: undefined }));
   };
@@ -64,10 +54,7 @@ const ProductEditor = ({ open, product, onClose, onSave }: Props) => {
     onSave(draft);
   };
 
-  const aria = (key: keyof DraftErrors) => ({
-    "aria-invalid": !!errors[key],
-    "aria-describedby": errors[key] ? `${key}-error` : undefined,
-  });
+  const aria = (key: keyof DraftErrors) => ({ "aria-invalid": !!errors[key], "aria-describedby": errors[key] ? `${key}-error` : undefined });
   const category = categories.find((c) => c.id === draft.categoryId);
 
   return (
@@ -76,21 +63,12 @@ const ProductEditor = ({ open, product, onClose, onSave }: Props) => {
       onClose={onClose}
       size="lg"
       title={product ? "Edit product" : "New product"}
-      description={
-        product
-          ? "Changes are saved to this browser."
-          : "Fill in the details. The preview updates as you type."
-      }
+      description={product ? "Changes are saved to this browser." : "Fill in the details. The preview updates as you type."}
     >
       <form onSubmit={submit} noValidate>
         <div className="grid md:grid-cols-[1fr_300px]">
           <div className="space-y-5 px-5 py-5 sm:px-6">
-            <Field
-              id="title"
-              label="Title"
-              error={errors.title}
-              hint={`${draft.title.trim().length}/80`}
-            >
+            <Field id="title" label="Title" error={errors.title} hint={`${draft.title.trim().length}/80`}>
               <input
                 id="title"
                 value={draft.title}
@@ -102,11 +80,7 @@ const ProductEditor = ({ open, product, onClose, onSave }: Props) => {
               />
             </Field>
 
-            <Field
-              id="description"
-              label="Description"
-              error={errors.description}
-            >
+            <Field id="description" label="Description" error={errors.description}>
               <textarea
                 id="description"
                 rows={3}
@@ -134,43 +108,28 @@ const ProductEditor = ({ open, product, onClose, onSave }: Props) => {
             <div className="grid gap-5 sm:grid-cols-2">
               <Field id="price" label="Price" error={errors.price}>
                 <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-muted">
-                    $
-                  </span>
+                  <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-muted">$</span>
                   <input
                     id="price"
                     inputMode="decimal"
                     value={draft.price}
-                    onChange={(e) =>
-                      set("price", e.target.value.replace(/[^\d.]/g, ""))
-                    }
+                    onChange={(e) => set("price", e.target.value.replace(/[^\d.]/g, ""))}
                     placeholder="0"
                     className={`${inputClass(!!errors.price)} h-11 pl-7 font-mono`}
                     {...aria("price")}
                   />
                 </div>
               </Field>
-              <CategorySelect
-                value={draft.categoryId}
-                onChange={(id) => set("categoryId", id)}
-              />
+              <CategorySelect value={draft.categoryId} onChange={(id) => set("categoryId", id)} />
             </div>
 
-            <ColorPicker
-              value={draft.colors}
-              onChange={(c) => set("colors", c)}
-            />
+            <ColorPicker value={draft.colors} onChange={(c) => set("colors", c)} />
           </div>
 
           <aside className="hidden border-l border-line bg-paper/60 px-6 py-5 md:block">
-            <p className="mb-3 text-xs font-medium uppercase tracking-wider text-muted">
-              Preview
-            </p>
+            <p className="mb-3 text-xs font-medium uppercase tracking-wider text-muted">Preview</p>
             <div>
-              <ProductCard
-                product={{ ...draft, price: Number(draft.price) }}
-                category={category}
-              />
+              <ProductCard product={{ ...draft, price: Number(draft.price) }} category={category} />
             </div>
           </aside>
         </div>
@@ -179,9 +138,7 @@ const ProductEditor = ({ open, product, onClose, onSave }: Props) => {
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">
-            {product ? "Save changes" : "Add product"}
-          </Button>
+          <Button type="submit">{product ? "Save changes" : "Add product"}</Button>
         </div>
       </form>
     </Dialog>

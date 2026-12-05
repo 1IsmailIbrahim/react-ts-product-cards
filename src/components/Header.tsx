@@ -17,23 +17,14 @@ const Logo = () => (
 );
 
 const ThemeToggle = () => {
-  const [dark, setDark] = useState(() =>
-    document.documentElement.classList.contains("dark"),
-  );
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     localStorage.setItem("shelf-theme", dark ? "dark" : "light");
   }, [dark]);
   return (
-    <IconButton
-      label={dark ? "Light theme" : "Dark theme"}
-      onClick={() => setDark((d) => !d)}
-    >
-      {dark ? (
-        <SunIcon className="h-5 w-5" />
-      ) : (
-        <MoonIcon className="h-5 w-5" />
-      )}
+    <IconButton label={dark ? "Light theme" : "Dark theme"} onClick={() => setDark((d) => !d)}>
+      {dark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
     </IconButton>
   );
 };
@@ -49,9 +40,7 @@ const Header = ({ onNew }: { onNew: () => void }) => (
           <span>
             New<span className="hidden sm:inline"> product</span>
           </span>
-          <kbd className="ml-1 hidden rounded border border-accent-ink/30 px-1.5 font-mono text-[11px] leading-5 text-accent-ink/80 lg:inline">
-            N
-          </kbd>
+          <kbd className="ml-1 hidden rounded border border-accent-ink/30 px-1.5 font-mono text-[11px] leading-5 text-accent-ink/80 lg:inline">N</kbd>
         </Button>
       </div>
     </div>

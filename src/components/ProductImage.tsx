@@ -14,28 +14,13 @@ const ProductImage = ({ src, alt, className }: Props) => {
 
   if (!src || failed) {
     return (
-      <div
-        className={cx(
-          "flex flex-col items-center justify-center gap-2 bg-ink/[0.04] text-muted",
-          className,
-        )}
-      >
+      <div className={cx("flex flex-col items-center justify-center gap-2 bg-ink/[0.04] text-muted", className)}>
         <PhotoIcon className="h-7 w-7" />
-        <span className="text-xs">
-          {src ? "Image can't be loaded" : "No image yet"}
-        </span>
+        <span className="text-xs">{src ? "Image can't be loaded" : "No image yet"}</span>
       </div>
     );
   }
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className={cx("object-cover", className)}
-    />
-  );
+  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className={cx("object-cover", className)} />;
 };
 
 export default ProductImage;

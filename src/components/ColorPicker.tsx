@@ -17,17 +17,14 @@ const isLight = (hex: string) => {
 
 const ColorPicker = ({ value, onChange }: Props) => {
   const [custom, setCustom] = useState("#3b6e8f");
-  const toggle = (c: string) =>
-    onChange(value.includes(c) ? value.filter((v) => v !== c) : [...value, c]);
+  const toggle = (c: string) => onChange(value.includes(c) ? value.filter((v) => v !== c) : [...value, c]);
   const extras = value.filter((c) => !palette.includes(c));
 
   return (
     <fieldset>
       <legend className="mb-1.5 flex w-full items-baseline justify-between text-sm font-medium">
         Colours
-        <span className="text-xs font-normal text-muted">
-          {value.length ? `${value.length} selected` : "Optional"}
-        </span>
+        <span className="text-xs font-normal text-muted">{value.length ? `${value.length} selected` : "Optional"}</span>
       </legend>
       <div className="flex flex-wrap gap-2">
         {[...palette, ...extras].map((c) => {
@@ -42,20 +39,11 @@ const ColorPicker = ({ value, onChange }: Props) => {
               title={c}
               className={cx(
                 "relative h-8 w-8 rounded-full transition",
-                on
-                  ? "ring-2 ring-ink ring-offset-2 ring-offset-card"
-                  : "ring-1 ring-inset ring-black/10 hover:scale-110 dark:ring-white/15",
+                on ? "ring-2 ring-ink ring-offset-2 ring-offset-card" : "ring-1 ring-inset ring-black/10 hover:scale-110 dark:ring-white/15",
               )}
               style={{ backgroundColor: c }}
             >
-              {on && (
-                <CheckIcon
-                  className={cx(
-                    "absolute inset-0 m-auto h-4 w-4",
-                    isLight(c) ? "text-black/70" : "text-white",
-                  )}
-                />
-              )}
+              {on && <CheckIcon className={cx("absolute inset-0 m-auto h-4 w-4", isLight(c) ? "text-black/70" : "text-white")} />}
             </button>
           );
         })}
@@ -69,9 +57,7 @@ const ColorPicker = ({ value, onChange }: Props) => {
           />
           <button
             type="button"
-            onClick={() =>
-              !value.includes(custom) && onChange([...value, custom])
-            }
+            onClick={() => !value.includes(custom) && onChange([...value, custom])}
             className="inline-flex items-center gap-0.5 font-medium"
           >
             <PlusIcon className="h-3.5 w-3.5" />
