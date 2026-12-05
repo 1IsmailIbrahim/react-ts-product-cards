@@ -1,5 +1,5 @@
 import { forwardRef } from "react";
-import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/20/solid";
+import { ChevronDownIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import { categories } from "../data/seed";
 import { SortKey } from "../types";
 import { cx } from "../lib/format";
@@ -49,17 +49,20 @@ const Toolbar = forwardRef<HTMLInputElement, Props>(({ query, onQuery, category,
           )}
         </div>
         <p className="ml-auto hidden text-sm text-muted md:block">{shown === total ? `${total} products` : `${shown} of ${total}`}</p>
-        <select
-          value={sort}
-          onChange={(e) => onSort(e.target.value as SortKey)}
-          aria-label="Sort products"
-          className="h-10 w-[150px] rounded-lg border border-line bg-field pl-3 pr-8 text-sm hover:border-muted/50 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 sm:w-auto"
-        >
-          <option value="newest">Newest</option>
-          <option value="price-asc">Price, low to high</option>
-          <option value="price-desc">Price, high to low</option>
-          <option value="name">Name, A–Z</option>
-        </select>
+        <div className="relative">
+          <select
+            value={sort}
+            onChange={(e) => onSort(e.target.value as SortKey)}
+            aria-label="Sort products"
+            className="h-10 w-[150px] cursor-pointer appearance-none rounded-lg border border-line bg-field pl-3.5 pr-10 text-sm hover:border-muted/50 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 sm:w-auto"
+          >
+            <option value="newest">Newest</option>
+            <option value="price-asc">Price, low to high</option>
+            <option value="price-desc">Price, high to low</option>
+            <option value="name">Name, A–Z</option>
+          </select>
+          <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        </div>
       </div>
 
       {/* categories live in the sidebar on large screens */}
