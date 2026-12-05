@@ -1,344 +1,240 @@
-import { ChangeEvent, FormEvent, useCallback, useState } from "react";
-import ProductCard from "./components";
-import Model from "./components/ui/Modal";
-import { categories, colors, formInputsList, productList } from "./data";
-import Button from "./components/ui/Button";
-import Input from "./components/ui/Input";
-import { IProduct } from "./interfaces";
-import { productValidation } from "./Validation";
-import ErrorMessage from "./components/ErrorMessage";
-import ItemColors from "./components/ItemColors";
-import { v4 as uuid } from "uuid";
-import Select from "./components/ui/Select";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
+import { categories } from "./data/seed";
+import { useProducts } from "./lib/useProducts";
+import { formatPrice } from "./lib/format";
+import { Product, ProductDraft, SortKey } from "./types";
+import Header from "./components/Header";
+import Toolbar from "./components/Toolbar";
+import CategoryNav from "./components/CategoryNav";
+import ProductCard from "./components/ProductCard";
+import ProductEditor from "./components/ProductEditor";
+import ConfirmDialog from "./components/ConfirmDialog";
+import EmptyState from "./components/EmptyState";
+import Button from "./components/ui/Button";
+
+const categoryById = Object.fromEntries(categories.map((c) => [c.id, c]));
+
+const sorters: Record<SortKey, (a: Product, b: Product) => number> = {
+  newest: (a, b) => b.createdAt - a.createdAt,
+  "price-asc": (a, b) => a.price - b.price,
+  "price-desc": (a, b) => b.price - a.price,
+  name: (a, b) => a.title.localeCompare(b.title),
+};
 
 const App = () => {
-  const defaultProduct = {
-    title: "",
-    description: "",
-    imageURL: "",
-    price: "",
-    colors: [],
-    category: {
-      name: "",
-      imageURL: "",
-    },
-  };
-  // ** State
-  const [products, setProducts] = useState<IProduct[]>(productList);
-  const [product, setProduct] = useState<IProduct>(defaultProduct);
-  const [productEditModal, setProductEditModal] =
-    useState<IProduct>(defaultProduct);
-  const [isOpen, setIsOpen] = useState(false);
-  const [isOpenEditModal, setIsOpenEditModal] = useState(false);
-  const [isOpenConfirmDelete, setIsOpenConfirmDelete] = useState(false);
-  const [tempColor, setTempColor] = useState<string[]>([]);
-  const [errors, setErrors] = useState({
-    title: "",
-    description: "",
-    imageURL: "",
-    price: "",
-  });
-  const [selectedCategory, setSelectedCategory] = useState(categories[0]);
-  // ** Handler
-  const closeModal = () => setIsOpen(false);
-  const openModal = () => setIsOpen(true);
+  const { products, add, update, remove, restore, duplicate, reset } = useProducts();
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState<SortKey>("newest");
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [deleting, setDeleting] = useState<Product | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  const closeEditModal = () => setIsOpenEditModal(false);
-  const openEditModal = useCallback(() => setIsOpenEditModal(true), []);
-
-  const closeConfirmModal = () => setIsOpenConfirmDelete(false);
-  const openConfirmModal = useCallback(() => setIsOpenConfirmDelete(true), []);
-
-  const onChangeHandler = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    const { value, name } = e.target;
-
-    setProduct((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
+  const openNew = useCallback(() => {
+    setEditing(null);
+    setEditorOpen(true);
   }, []);
 
-  // FOR EDIT FORM
-  const onChangeEditHandler = (e: ChangeEvent<HTMLInputElement>) => {
-    const { value, name } = e.target;
-    setProductEditModal({
-      ...productEditModal,
-      [name]: value,
-    });
-    setErrors({
-      ...errors,
-      [name]: "",
-    });
-  };
+  // N for a new product, / to search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        openNew();
+      } else if (e.key === "/") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openNew]);
 
-  const addCancel = () => {
-    closeModal();
-    setProduct(defaultProduct);
-  };
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    products.forEach((p) => (c[p.categoryId] = (c[p.categoryId] ?? 0) + 1));
+    return c;
+  }, [products]);
 
-  // FOR EDIT FORM
-  const addCancelEditModal = () => {
-    closeEditModal();
-    setProductEditModal(defaultProduct);
-  };
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return products
+      .filter((p) => category === "all" || p.categoryId === category)
+      .filter((p) => !q || p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q))
+      .sort(sorters[sort]);
+  }, [products, query, category, sort]);
 
-  const submitHandler = (e: FormEvent<HTMLFormElement>): void => {
-    e.preventDefault();
-    const { description, title, price, imageURL } = product;
-    const errors = productValidation({
-      title,
-      description,
-      price,
-      imageURL,
-    });
-    const hassErrorMsg =
-      Object.values(errors).some((v) => v === "") &&
-      Object.values(errors).every((v) => v === "");
-    if (!hassErrorMsg) {
-      setErrors(errors);
-      return;
+  const totalValue = products.reduce((sum, p) => sum + p.price, 0);
+
+  const save = (draft: ProductDraft) => {
+    if (editing) {
+      update(editing.id, draft);
+      toast.success("Changes saved");
+    } else {
+      add(draft);
+      setCategory("all");
+      setQuery("");
+      setSort("newest");
+      toast.success("Product added");
     }
-    setProducts((prev) => [
-      { ...product, id: uuid(), colors: tempColor, category: selectedCategory },
-      ...prev,
-    ]);
-    setProduct(defaultProduct);
-    setTempColor([]);
-    closeModal();
-    toast.success("Product is added successfully!");
+    setEditorOpen(false);
   };
 
-  // FOR EDIT FORM
-  const submitEditHandler = (e: FormEvent<HTMLFormElement>): void => {
-    e.preventDefault();
-    const { description, title, price, imageURL } = productEditModal;
-    const errors = productValidation({
-      title,
-      description,
-      price,
-      imageURL,
-    });
-    const hassErrorMsg =
-      Object.values(errors).some((v) => v === "") &&
-      Object.values(errors).every((v) => v === "");
-    if (!hassErrorMsg) {
-      setErrors(errors);
-      return;
-    }
-
-    const selectedProduct = products.map(
-      (product) => product.id === productEditModal.id
+  const confirmDelete = () => {
+    if (!deleting) return;
+    const p = deleting;
+    const index = products.findIndex((x) => x.id === p.id);
+    remove(p.id);
+    setDeleting(null);
+    toast(
+      (t) => (
+        <span className="flex items-center gap-4">
+          <span>Product deleted</span>
+          <button
+            type="button"
+            className="font-medium underline underline-offset-4"
+            onClick={() => {
+              restore(p, index);
+              toast.dismiss(t.id);
+            }}
+          >
+            Undo
+          </button>
+        </span>
+      ),
+      { duration: 6000 },
     );
-
-    productEditModal.colors = tempColor;
-    const updatedProducts = [...products];
-    updatedProducts[selectedProduct.indexOf(true)] = productEditModal;
-    setProducts(updatedProducts);
-
-    setProductEditModal(defaultProduct);
-    setTempColor([]);
-    closeEditModal();
-    toast.success("Product is updated successfully!", {
-      style: {
-        backgroundColor: "#F5F515",
-      },
-    });
   };
 
-  // FOR DELET PRODUCT
-  const removeProductHandler = (): void => {
-    const deleteProductFilter = products.filter(
-      (product) => product.id !== productEditModal.id
-    );
-    setProducts(deleteProductFilter);
-    closeConfirmModal();
-    toast.success("Product is deleted successfully!", {
-      style: {
-        backgroundColor: "#E12F2F",
-        color: "white",
-      },
-    });
+  const resetAll = () => {
+    reset();
+    setQuery("");
+    setCategory("all");
+    toast.success("Sample products restored");
   };
 
-  // ** Render
-  const renderProductList = products.map((product) => (
-    <ProductCard
-      key={product.id}
-      product={product}
-      setProductEditModal={setProductEditModal}
-      openEditModal={openEditModal}
-      setEditTempColor={setTempColor}
-      openConfirmDelete={openConfirmModal}
-    />
-  ));
-
-  const renderFormInputsList = formInputsList.map((input) => (
-    <div className="flex flex-col mb-2" key={input.id}>
-      <label
-        className="block mb-1 text-sm font-medium text-gray-900"
-        htmlFor={input.id}
-      >
-        {input.label}
-      </label>
-      <Input
-        id={input.id}
-        name={input.name}
-        type={input.type}
-        value={product[input.name]}
-        onChange={onChangeHandler}
-      />
-      <ErrorMessage msg={errors[input.name]} />
-    </div>
-  ));
-
-  // FOR EDIT FORM
-  const renderEditFormInputsList = formInputsList.map((input) => (
-    <div className="flex flex-col mb-2" key={input.id}>
-      <label
-        className="block mb-1 text-sm font-medium text-gray-900"
-        htmlFor={input.id}
-      >
-        {input.label}
-      </label>
-      <Input
-        id={input.id}
-        name={input.name}
-        type={input.type}
-        value={productEditModal[input.name]}
-        onChange={onChangeEditHandler}
-      />
-      <ErrorMessage msg={errors[input.name]} />
-    </div>
-  ));
-
-  const renderProductColors = colors.map((color) => (
-    <ItemColors
-      key={color}
-      color={color}
-      onClick={() => {
-        if (tempColor.includes(color)) {
-          setTempColor((prev) => prev.filter((e) => e !== color));
-          return;
-        }
-        setTempColor((prev) => [...prev, color]);
-      }}
-    />
-  ));
+  const stats = [
+    { label: "Products", value: String(products.length) },
+    { label: "Categories", value: String(Object.keys(counts).length) },
+    { label: "Total value", value: formatPrice(totalValue) },
+  ];
 
   return (
     <>
-      <div className="my-8 container">
-        <div className="flex justify-center">
-          <Button
-            className="bg-indigo-700 hover:bg-indigo-800"
-            width="w-fit"
-            onClick={openModal}
-          >
-            Build a Product
-          </Button>
-        </div>
-        <div className="my-8 mx-auto grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-          {renderProductList}
-        </div>
-      </div>
+      <Header onNew={openNew} />
 
-      {/* ADD PRODUCT MODAL */}
-      <Model isOpen={isOpen} closeModal={closeModal} title="ADD A NEW PRODUCT">
-        <form className="space-y-3" onSubmit={submitHandler}>
-          {renderFormInputsList}
-          <Select
-            setSelected={setSelectedCategory}
-            selected={selectedCategory}
-          />
-          <div className="flex flex-wrap mt-2 mb-3 space-x-2">
-            {tempColor.map((color) => (
-              <span
-                className="bg-[] text-cyan-50 p-1 rounded-md text-xs mb-1"
-                key={color}
-                style={{ backgroundColor: color }}
-              >
-                {color}
-              </span>
+      <main className="container pb-20">
+        <section className="flex flex-col gap-6 pb-8 pt-10 sm:pt-14 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Product cards</h1>
+            <p className="mt-2 max-w-md text-muted">Create, edit and organise the cards for your catalogue. Everything is saved in this browser.</p>
+          </div>
+          <dl className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-card md:min-w-[420px]">
+            {stats.map((s) => (
+              <div key={s.label} className="px-4 py-3 sm:px-5">
+                <dt className="text-xs text-muted">{s.label}</dt>
+                <dd className="mt-1 truncate font-mono text-lg font-medium tracking-tight">{s.value}</dd>
+              </div>
             ))}
-          </div>
-          <div className="flex flex-wrap space-x-2">{renderProductColors}</div>
-          <div className="flex space-x-3 mt-5 mb-3">
-            <Button className="bg-indigo-700 hover:bg-indigo-800">
-              Submit
-            </Button>
-            <Button
-              className="bg-zinc-700 hover:bg-zinc-800"
-              onClick={addCancel}
-            >
-              Close
-            </Button>
-          </div>
-        </form>
-      </Model>
+          </dl>
+        </section>
 
-      {/* EDIT THIS PRODUCT FOR EDIT FORM */}
-      <Model
-        isOpen={isOpenEditModal}
-        closeModal={closeEditModal}
-        title="EDIT THIS PRODUCT"
-      >
-        <form className="space-y-3" onSubmit={submitEditHandler}>
-          {renderEditFormInputsList}
-          <Select
-            selected={productEditModal.category}
-            setSelected={(value) =>
-              setProductEditModal({ ...productEditModal, category: value })
-            }
-          />
-          <div className="flex flex-wrap mt-2 mb-3 space-x-2">
-            {tempColor.map((color) => (
-              <span
-                className="text-cyan-50 p-1 rounded-md text-xs mb-1"
-                key={color}
-                style={{ backgroundColor: color }}
-              >
-                {color}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-wrap space-x-2">{renderProductColors}</div>
-          <div className="flex space-x-3 mt-5 mb-3">
-            <Button className="bg-indigo-700 hover:bg-indigo-800">
-              Submit
-            </Button>
-            <Button
-              className="bg-zinc-700 hover:bg-zinc-800"
-              onClick={addCancelEditModal}
-            >
-              Close
-            </Button>
-          </div>
-        </form>
-      </Model>
+        <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
+          <aside className="hidden lg:block">
+            <CategoryNav value={category} onChange={setCategory} counts={counts} total={products.length} />
+          </aside>
+          <div>
+            <Toolbar
+              ref={searchRef}
+              query={query}
+              onQuery={setQuery}
+              category={category}
+              onCategory={setCategory}
+              sort={sort}
+              onSort={setSort}
+              counts={counts}
+              total={products.length}
+              shown={visible.length}
+            />
 
-      {/* Delete THIS PRODUCT */}
-      <Model
-        isOpen={isOpenConfirmDelete}
-        closeModal={closeConfirmModal}
-        title="Delete Product"
-        description="If you delete this product, you will lose all data about it, and you will not be able to return it again."
-      >
-        <div className="flex space-x-3 mt-5 mb-3">
-          <Button
-            className="bg-red-700 hover:bg-red-800"
-            onClick={removeProductHandler}
-          >
-            Delete
-          </Button>
-          <Button
-            className="bg-zinc-700 hover:bg-zinc-800"
-            onClick={closeConfirmModal}
-          >
-            Close
-          </Button>
+            <div className="pt-6">
+              {visible.length ? (
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {visible.map((p) => (
+                    <ProductCard
+                      key={p.id}
+                      product={p}
+                      category={categoryById[p.categoryId]}
+                      onEdit={() => {
+                        setEditing(p);
+                        setEditorOpen(true);
+                      }}
+                      onDuplicate={() => {
+                        duplicate(p.id);
+                        toast.success("Duplicated");
+                      }}
+                      onDelete={() => setDeleting(p)}
+                    />
+                  ))}
+                </div>
+              ) : products.length ? (
+                <EmptyState
+                  title="Nothing matches"
+                  text="Try a different search or category."
+                  action={
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setQuery("");
+                        setCategory("all");
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  title="Your shelf is empty"
+                  text="Add your first product, or bring back the sample catalogue."
+                  action={
+                    <div className="flex gap-2">
+                      <Button onClick={openNew}>New product</Button>
+                      <Button variant="secondary" onClick={resetAll}>
+                        Load samples
+                      </Button>
+                    </div>
+                  }
+                />
+              )}
+            </div>
+          </div>
         </div>
-      </Model>
+      </main>
 
-      <Toaster />
+      <footer className="border-t border-line">
+        <div className="container flex flex-col gap-2 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>Shelf keeps your products in local storage. Nothing leaves this device.</p>
+          <button type="button" onClick={resetAll} className="self-start font-medium text-ink underline-offset-4 hover:underline sm:self-auto">
+            Reset sample data
+          </button>
+        </div>
+      </footer>
+
+      <ProductEditor open={editorOpen} product={editing} onClose={() => setEditorOpen(false)} onSave={save} />
+      <ConfirmDialog open={!!deleting} name={deleting?.title} onCancel={() => setDeleting(null)} onConfirm={confirmDelete} />
+
+      <Toaster
+        position="bottom-center"
+        toastOptions={{
+          className: "!rounded-lg !bg-ink !px-4 !py-2.5 !text-sm !text-paper !shadow-lift",
+          success: { iconTheme: { primary: "rgb(var(--accent))", secondary: "rgb(var(--accent-ink))" } },
+        }}
+      />
     </>
   );
 };
