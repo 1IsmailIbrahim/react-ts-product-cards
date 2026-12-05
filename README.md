@@ -1,30 +1,46 @@
-# React + TypeScript + Vite
+# Shelf
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small product card builder: add products with a live preview, edit them, duplicate or delete them, and filter the catalogue by category. Built with React, TypeScript and Tailwind CSS.
 
-Currently, two official plugins are available:
+**Live:** [react-ts-product-cards.vercel.app](https://react-ts-product-cards.vercel.app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+![Overview](docs/overview.webp)
 
-## Expanding the ESLint configuration
+## Features
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+- Product editor with a live card preview, inline validation and a colour picker (preset palette plus custom colours)
+- Category sidebar on desktop, scrollable filter chips on mobile
+- Search, sorting by date, price or name
+- Duplicate a card, or delete it with a confirmation and an undo toast
+- Products are saved to `localStorage`; the footer link restores the sample catalogue
+- Light and dark themes
+- Keyboard shortcuts: `N` for a new product, `/` to search
 
-- Configure the top-level `parserOptions` property like this:
+![Product editor](docs/editor.webp)
 
-```js
-export default {
-  // other rules...
-  parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
-    tsconfigRootDir: __dirname,
-  },
-}
+![Dark theme](docs/dark.webp)
+
+## Stack
+
+React 18, TypeScript, Vite, Tailwind CSS, Headless UI, Heroicons, react-hot-toast
+
+## Running locally
+
+```bash
+yarn
+yarn dev
 ```
 
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list
+`yarn build`, `yarn lint` and `yarn preview` are also available.
+
+## Project layout
+
+```
+src/
+  components/   cards, editor, toolbar, sidebar and ui primitives
+  data/         sample products, categories and colour palette
+  lib/          storage hook, validation, formatting
+  types.ts
+```
+
+Sample photos are from Unsplash.
