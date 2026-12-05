@@ -6,14 +6,22 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: "default" | "danger";
 }
 
-const IconButton = ({ label, tone = "default", className, children, ...props }: Props) => (
+const IconButton = ({
+  label,
+  tone = "default",
+  className,
+  children,
+  ...props
+}: Props) => (
   <button
     type="button"
     aria-label={label}
     title={label}
     className={cx(
       "inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors",
-      tone === "danger" ? "hover:bg-danger/10 hover:text-danger" : "hover:bg-ink/5 hover:text-ink",
+      tone === "danger"
+        ? "hover:bg-danger/10 hover:text-danger"
+        : "hover:bg-ink/5 hover:text-ink",
       className,
     )}
     {...props}

@@ -15,18 +15,23 @@ const variants: Record<Variant, string> = {
   danger: "bg-danger text-white hover:bg-danger/90 dark:text-paper",
 };
 
-const Button = forwardRef<HTMLButtonElement, Props>(({ variant = "primary", size = "md", className, type = "button", ...props }, ref) => (
-  <button
-    ref={ref}
-    type={type}
-    className={cx(
-      "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
-      size === "sm" ? "h-9 px-3 text-sm" : "h-11 px-5 text-sm",
-      variants[variant],
-      className,
-    )}
-    {...props}
-  />
-));
+const Button = forwardRef<HTMLButtonElement, Props>(
+  (
+    { variant = "primary", size = "md", className, type = "button", ...props },
+    ref,
+  ) => (
+    <button
+      ref={ref}
+      type={type}
+      className={cx(
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+        size === "sm" ? "h-9 px-3 text-sm" : "h-11 px-5 text-sm",
+        variants[variant],
+        className,
+      )}
+      {...props}
+    />
+  ),
+);
 
 export default Button;

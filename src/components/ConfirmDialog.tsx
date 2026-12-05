@@ -13,7 +13,11 @@ const ConfirmDialog = ({ open, name, onCancel, onConfirm }: Props) => (
     open={open}
     onClose={onCancel}
     title="Delete this product?"
-    description={name ? `“${name}” will be removed from your shelf. You can undo right after.` : undefined}
+    description={
+      name
+        ? `“${name}” will be removed from your shelf. You can undo right after.`
+        : undefined
+    }
   >
     <div className="flex flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
       <Button variant="secondary" onClick={onCancel}>

@@ -12,7 +12,14 @@ interface Props {
   size?: "sm" | "lg";
 }
 
-const Dialog = ({ open, onClose, title, description, children, size = "sm" }: Props) => (
+const Dialog = ({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  size = "sm",
+}: Props) => (
   <Transition show={open} as={Fragment}>
     <HDialog onClose={onClose} className="relative z-50">
       <Transition.Child
@@ -24,11 +31,21 @@ const Dialog = ({ open, onClose, title, description, children, size = "sm" }: Pr
         leaveFrom="opacity-100"
         leaveTo="opacity-0"
       >
-        <div className="fixed inset-0 bg-ink/40 dark:bg-black/60" aria-hidden="true" />
+        <div
+          className="fixed inset-0 bg-ink/40 dark:bg-black/60"
+          aria-hidden="true"
+        />
       </Transition.Child>
 
       <div className="fixed inset-0 overflow-y-auto">
-        <div className={cx("flex min-h-full justify-center", size === "lg" ? "items-end sm:items-center sm:p-6" : "items-center p-4")}>
+        <div
+          className={cx(
+            "flex min-h-full justify-center",
+            size === "lg"
+              ? "items-end sm:items-center sm:p-6"
+              : "items-center p-4",
+          )}
+        >
           <Transition.Child
             as={Fragment}
             enter="ease-out duration-200"
@@ -39,14 +56,30 @@ const Dialog = ({ open, onClose, title, description, children, size = "sm" }: Pr
             leaveTo="opacity-0 translate-y-3"
           >
             <HDialog.Panel
-              className={cx("w-full bg-card shadow-lift ring-1 ring-line", size === "lg" ? "max-w-4xl rounded-t-2xl sm:rounded-2xl" : "max-w-md rounded-2xl")}
+              className={cx(
+                "w-full bg-card shadow-lift ring-1 ring-line",
+                size === "lg"
+                  ? "max-w-4xl rounded-t-2xl sm:rounded-2xl"
+                  : "max-w-md rounded-2xl",
+              )}
             >
               <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
                 <div>
-                  <HDialog.Title className="text-base font-semibold">{title}</HDialog.Title>
-                  {description && <HDialog.Description className="mt-1 text-sm text-muted">{description}</HDialog.Description>}
+                  <HDialog.Title className="text-base font-semibold">
+                    {title}
+                  </HDialog.Title>
+                  {description && (
+                    <HDialog.Description className="mt-1 text-sm text-muted">
+                      {description}
+                    </HDialog.Description>
+                  )}
                 </div>
-                <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 rounded-lg p-2 text-muted hover:bg-ink/5 hover:text-ink">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="-mr-2 -mt-1 rounded-lg p-2 text-muted hover:bg-ink/5 hover:text-ink"
+                >
                   <XMarkIcon className="h-5 w-5" />
                 </button>
               </div>
